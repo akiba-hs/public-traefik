@@ -2,6 +2,12 @@
 {{- $t := env "TG_BOT_TOKEN" -}}
 
 http:
+  serversTransports:
+    tg-transport:
+      forwardingTimeouts:
+        dialTimeout: 1s
+        responseHeaderTimeout: 1s
+
   routers:
     mintlify-root:
       rule: Host(`akiba.space`)
@@ -11,7 +17,7 @@ http:
     telegram-bot-api:
       rule: 'Host(`tgapi.akiba.space`) && PathPrefix(`/bot{{ $p }}/`)'
       entryPoints: [websecure]
-      middlewares: [tg-strip-public, tg-add-bot-token]
+      middlewares: [tg-strip-public, tg-add-bot-token, tg-retry]
       service: telegram-bot-api
       tls: {}
       observability:
@@ -34,6 +40,10 @@ http:
     tg-add-bot-token:
       addPrefix:
         prefix: /bot{{ $t }}
+    tg-retry:
+      retry:
+        attempts: 10
+        initialInterval: 200ms
 
   services:
     mintlify-app:
@@ -44,5 +54,6 @@ http:
     telegram-bot-api:
       loadBalancer:
         passHostHeader: false
+        serversTransport: tg-transport
         servers:
           - url: https://api.telegram.org
