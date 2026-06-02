@@ -4,6 +4,7 @@
 http:
   serversTransports:
     tg-transport:
+      insecureSkipVerify: true
       forwardingTimeouts:
         dialTimeout: 1s
         responseHeaderTimeout: 1s
@@ -17,7 +18,7 @@ http:
     telegram-bot-api:
       rule: 'Host(`tgapi.akiba.space`) && PathPrefix(`/bot{{ $p }}/`)'
       entryPoints: [websecure]
-      middlewares: [tg-strip-public, tg-add-bot-token, tg-retry]
+      middlewares: [tg-strip-public, tg-add-bot-token, tg-api-host-header, tg-retry]
       service: telegram-bot-api
       tls: {}
       observability:
@@ -40,6 +41,10 @@ http:
     tg-add-bot-token:
       addPrefix:
         prefix: /bot{{ $t }}
+    tg-api-host-header:
+      headers:
+        customRequestHeaders:
+          Host: api.telegram.org
     tg-retry:
       retry:
         attempts: 10
@@ -53,7 +58,7 @@ http:
           - url: https://akibahackspace.mintlify.app
     telegram-bot-api:
       loadBalancer:
-        passHostHeader: false
+        passHostHeader: true
         serversTransport: tg-transport
         servers:
-          - url: https://api.telegram.org
+          - url: https://159.89.106.249
